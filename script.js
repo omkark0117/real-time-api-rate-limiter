@@ -628,14 +628,32 @@ function initVisualizer() {
   state.viz.canvas = canvas;
   state.viz.ctx = canvas.getContext('2d');
 
-  // Handle high-DPI crisp rendering
-  const dpr = window.devicePixelRatio || 1;
-  const rect = canvas.getBoundingClientRect();
-  canvas.width = rect.width * dpr;
-  canvas.height = rect.height * dpr;
-  state.viz.ctx.scale(dpr, dpr);
+  handleCanvasResize();
+
+  window.addEventListener('resize', handleCanvasResize);
+  window.addEventListener('orientationchange', () => {
+    setTimeout(handleCanvasResize, 120);
+  });
 
   requestAnimationFrame(visualizerRenderLoop);
+}
+
+function handleCanvasResize() {
+  const canvas = state.viz.canvas || document.getElementById('algoCanvas');
+  if (!canvas) return;
+  const dpr = window.devicePixelRatio || 1;
+  const rect = canvas.getBoundingClientRect();
+  if (rect.width > 0) {
+    canvas.width = rect.width * dpr;
+    canvas.height = (rect.height > 0 ? rect.height : 250) * dpr;
+    const ctx = canvas.getContext('2d');
+    if (ctx.resetTransform) {
+      ctx.resetTransform();
+    } else {
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+    }
+    ctx.scale(dpr, dpr);
+  }
 }
 
 function resetVisualizerState() {
@@ -731,12 +749,12 @@ function renderFixedWindowVisualizer(ctx, w, h) {
   const elapsedSec = ((now - state.viz.fixedWindowStart) % (windowSec * 1000)) / 1000;
   const progressRatio = elapsedSec / windowSec;
 
-  // Draw circular timer on left
-  const cx = 130;
-  const cy = h / 2;
-  const radius = 55;
+  const isMobile = w < 520;
+  const cx = isMobile ? w / 2 : 130;
+  const cy = isMobile ? 65 : h / 2;
+  const radius = isMobile ? 38 : 55;
 
-  ctx.lineWidth = 10;
+  ctx.lineWidth = isMobile ? 7 : 10;
   ctx.strokeStyle = 'rgba(203, 213, 225, 0.4)';
   ctx.beginPath();
   ctx.arc(cx, cy, radius, 0, Math.PI * 2);
@@ -750,38 +768,40 @@ function renderFixedWindowVisualizer(ctx, w, h) {
 
   // Center text
   ctx.fillStyle = getComputedStyle(document.body).getPropertyValue('--text-primary').trim() || '#0f172a';
-  ctx.font = 'bold 20px JetBrains Mono';
+  ctx.font = isMobile ? 'bold 15px JetBrains Mono' : 'bold 20px JetBrains Mono';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   const remSec = Math.max(0, windowSec - elapsedSec).toFixed(1);
-  ctx.fillText(`${remSec}s`, cx, cy - 6);
+  ctx.fillText(`${remSec}s`, cx, cy - 4);
 
-  ctx.font = '600 11px Inter';
+  ctx.font = isMobile ? '600 9px Inter' : '600 11px Inter';
   ctx.fillStyle = '#94a3b8';
-  ctx.fillText('RESET IN', cx, cy + 14);
+  ctx.fillText('RESET IN', cx, cy + (isMobile ? 11 : 14));
 
-  // Draw Request Slots Grid on right
-  const startX = 240;
-  const availableW = w - startX - 30;
-  const slotW = Math.min(48, Math.floor(availableW / limit));
-  const slotH = 50;
+  // Draw Request Slots Grid
+  const startX = isMobile ? Math.max(10, Math.floor((w - (limit * 36)) / 2)) : 240;
+  const availableW = isMobile ? (w - 24) : (w - startX - 30);
+  const slotW = Math.min(isMobile ? 34 : 48, Math.max(20, Math.floor(availableW / limit) - 6));
+  const slotH = isMobile ? 36 : 50;
+  const sy = isMobile ? 135 : (cy - 20);
 
-  ctx.textAlign = 'left';
-  ctx.font = '600 13px Inter';
-  ctx.fillStyle = '#64748b';
-  ctx.fillText(`Fixed Window Capacity: ${limit} Slots`, startX, cy - 35);
+  if (!isMobile) {
+    ctx.textAlign = 'left';
+    ctx.font = '600 13px Inter';
+    ctx.fillStyle = '#64748b';
+    ctx.fillText(`Fixed Window Capacity: ${limit} Slots`, startX, cy - 35);
+  }
 
   for (let i = 0; i < limit; i++) {
-    const sx = startX + i * (slotW + 8);
-    const sy = cy - 20;
+    const sx = startX + i * (slotW + 6);
 
     ctx.fillStyle = 'rgba(226, 232, 240, 0.6)';
     ctx.strokeStyle = '#cbd5e1';
     ctx.lineWidth = 2;
-    roundRect(ctx, sx, sy, slotW, slotH, 8, true, true);
+    roundRect(ctx, sx, sy, slotW, slotH, 6, true, true);
 
     ctx.fillStyle = '#94a3b8';
-    ctx.font = 'bold 12px JetBrains Mono';
+    ctx.font = isMobile ? 'bold 10px JetBrains Mono' : 'bold 12px JetBrains Mono';
     ctx.textAlign = 'center';
     ctx.fillText(`${i + 1}`, sx + slotW / 2, sy + slotH / 2);
   }
@@ -793,9 +813,10 @@ function renderSlidingWindowVisualizer(ctx, w, h) {
   const limit = state.config.limit || 5;
   const now = performance.now();
 
+  const isMobile = w < 520;
   const rulerY = h / 2 + 10;
-  const rulerLeft = 60;
-  const rulerRight = w - 60;
+  const rulerLeft = isMobile ? 24 : 60;
+  const rulerRight = isMobile ? (w - 24) : (w - 60);
   const rulerW = rulerRight - rulerLeft;
 
   // Window track
@@ -806,7 +827,7 @@ function renderSlidingWindowVisualizer(ctx, w, h) {
   ctx.lineTo(rulerRight, rulerY);
   ctx.stroke();
 
-  // Sliding window active zone (right side represents NOW, left side is NOW - windowSec)
+  // Sliding window active zone
   ctx.fillStyle = 'rgba(99, 102, 241, 0.12)';
   ctx.fillRect(rulerLeft, rulerY - 40, rulerW, 80);
   ctx.strokeStyle = '#6366f1';
@@ -815,12 +836,12 @@ function renderSlidingWindowVisualizer(ctx, w, h) {
 
   // Window edge labels
   ctx.fillStyle = '#6366f1';
-  ctx.font = 'bold 11px JetBrains Mono';
+  ctx.font = isMobile ? 'bold 9px JetBrains Mono' : 'bold 11px JetBrains Mono';
   ctx.textAlign = 'left';
-  ctx.fillText(`-${winSec}s (Window Boundary)`, rulerLeft, rulerY - 48);
+  ctx.fillText(isMobile ? `-${winSec}s` : `-${winSec}s (Window Boundary)`, rulerLeft, rulerY - (isMobile ? 32 : 48));
 
   ctx.textAlign = 'right';
-  ctx.fillText('NOW (Arrival Edge)', rulerRight, rulerY - 48);
+  ctx.fillText(isMobile ? 'NOW' : 'NOW (Arrival Edge)', rulerRight, rulerY - (isMobile ? 32 : 48));
 
   // Prune timestamps older than winSec * 1000
   state.viz.timestamps = state.viz.timestamps.filter(ts => (now - ts.time) <= winSec * 1000);
