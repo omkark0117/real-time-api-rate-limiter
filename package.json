@@ -1,0 +1,21 @@
+{
+  "name": "real-time-api-rate-limiter",
+  "version": "2.0.0",
+  "description": "Real-Time API Rate Limiter Simulator & Monitoring Dashboard",
+  "main": "api/index.js",
+  "scripts": {
+    "start": "node api/index.js"
+  },
+  "keywords": [
+    "rate-limiter",
+    "c++",
+    "crow",
+    "algorithms",
+    "token-bucket",
+    "leaky-bucket",
+    "sliding-window",
+    "fixed-window"
+  ],
+  "author": "Computer Engineering Student",
+  "license": "MIT"
+}

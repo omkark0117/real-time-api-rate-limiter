@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Real-Time API Rate Limiter Simulator & Dashboard</title>
+  <link rel="stylesheet" href="style.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+</head>
+<body>
+
+  <!-- Background Canvas for Gradients / Ambient Mesh -->
+  <div class="ambient-mesh" id="ambientMesh"></div>
+
+  <!-- ===== TOP NAVIGATION BAR ===== -->
+  <nav class="top-navbar">
+    <div class="nav-container">
+      <div class="brand-group">
+        <div class="brand-logo-icon">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path>
+          </svg>
+        </div>
+        <div>
+          <span class="brand-title">RATE LIMITER SIMULATOR</span>
+          <span class="brand-tag">C++17 Engine</span>
+        </div>
+      </div>
+
+      <div class="nav-controls">
+        <div class="server-pill" id="serverPill" title="Backend health on http://localhost:8080">
+          <span class="pulse-dot" id="serverDot"></span>
+          <span class="server-text" id="serverStatusText">CONNECTING...</span>
+          <span class="server-latency" id="serverLatencyText">-- ms</span>
+        </div>
+
+        <button class="icon-btn" id="themeToggleBtn" title="Toggle Light / Dark mode" onclick="toggleTheme()">
+          <span class="theme-icon" id="themeIcon">🌙</span>
+        </button>
+
+        <button class="btn btn-secondary btn-sm" id="openThemeModalBtn" onclick="openThemeModal()">
+          🎨 Theme Settings
+        </button>
+      </div>
+    </div>
+  </nav>
+
+  <div class="page-wrapper">
+
+    <!-- ===== ALGORITHM SELECTION TABS ===== -->
+    <section class="section-card algo-selector-card">
+      <div class="section-header">
+        <div>
+          <h2 class="section-title">Select Rate Limiting Algorithm</h2>
+          <p class="section-desc">Switch algorithms dynamically. The C++ backend evaluates each request in native memory.</p>
+        </div>
+        <div class="badge-active-algo" id="activeAlgoBadge">
+          Active: <strong id="currentAlgoDisplay">Sliding Window Log</strong>
+        </div>
+      </div>
+
+      <div class="algo-tabs-grid">
+        <button class="algo-tab-btn" data-algo="fixed_window" onclick="selectAlgorithm('fixed_window')">
+          <div class="algo-icon">⏱️</div>
+          <div class="algo-info">
+            <span class="algo-name">Fixed Window Counter</span>
+            <span class="algo-summary">Counts requests in rigid time slots. Resets at window boundary.</span>
+          </div>
+          <span class="algo-badge">O(1)</span>
+        </button>
+
+        <button class="algo-tab-btn active" data-algo="sliding_window" onclick="selectAlgorithm('sliding_window')">
+          <div class="algo-icon">🌊</div>
+          <div class="algo-info">
+            <span class="algo-name">Sliding Window Log</span>
+            <span class="algo-summary">Exact timestamp log. Eliminates boundary bursts completely.</span>
+          </div>
+          <span class="algo-badge">Accurate</span>
+        </button>
+
+        <button class="algo-tab-btn" data-algo="token_bucket" onclick="selectAlgorithm('token_bucket')">
+          <div class="algo-icon">🪙</div>
+          <div class="algo-info">
+            <span class="algo-name">Token Bucket</span>
+            <span class="algo-summary">Tokens refill continuously. Allows controlled bursts up to capacity.</span>
+          </div>
+          <span class="algo-badge">AWS / Stripe</span>
+        </button>
+
+        <button class="algo-tab-btn" data-algo="leaky_bucket" onclick="selectAlgorithm('leaky_bucket')">
+          <div class="algo-icon">🚰</div>
+          <div class="algo-info">
+            <span class="algo-name">Leaky Bucket</span>
+            <span class="algo-summary">Smooths out traffic bursts by leaking requests at a strictly constant rate.</span>
+          </div>
+          <span class="algo-badge">Traffic Shaping</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- ===== DYNAMIC CONFIGURATION BAR ===== -->
+    <section class="section-card config-bar-card">
+      <div class="config-bar-header">
+        <h3 class="subsection-title">Algorithm Parameters</h3>
+        <span class="config-note" id="configAlgoNote">Configuring parameters for Sliding Window Log</span>
+      </div>
+
+      <form id="configForm" onsubmit="applyConfig(event)" class="config-form-grid">
+        <div class="input-field" id="fieldMaxRequests">
+          <label for="inputMaxRequests" class="input-label" id="labelMaxRequests">Max Requests (Capacity)</label>
+          <input type="number" id="inputMaxRequests" class="form-control" min="1" max="10000" value="5" required />
+          <span class="input-caption" id="captionMaxRequests">Maximum request slots in window</span>
+        </div>
+
+        <div class="input-field" id="fieldWindowSeconds">
+          <label for="inputWindowSeconds" class="input-label" id="labelWindowSeconds">Window Duration (Seconds)</label>
+          <input type="number" id="inputWindowSeconds" class="form-control" min="1" max="3600" value="10" required />
+          <span class="input-caption" id="captionWindowSeconds">Sliding evaluation timespan</span>
+        </div>
+
+        <div class="input-field" id="fieldRefillRate" style="display: none;">
+          <label for="inputRefillRate" class="input-label">Refill Rate (Tokens / Sec)</label>
+          <input type="number" id="inputRefillRate" class="form-control" step="0.1" min="0.1" max="1000" value="1.0" />
+          <span class="input-caption">Tokens added to bucket per second</span>
+        </div>
+
+        <div class="input-field" id="fieldLeakRate" style="display: none;">
+          <label for="inputLeakRate" class="input-label">Leak Processing Rate (Req / Sec)</label>
+          <input type="number" id="inputLeakRate" class="form-control" step="0.1" min="0.1" max="1000" value="1.0" />
+          <span class="input-caption">Constant throughput rate from queue</span>
+        </div>
+
+        <div class="config-actions">
+          <button type="submit" class="btn btn-primary" id="applyConfigBtn">
+            Apply Parameters
+          </button>
+          <button type="button" class="btn btn-ghost" onclick="resetBackendAll()" title="Reset all client states and counters">
+            Reset All Backend State
+          </button>
+        </div>
+      </form>
+    </section>
+
+    <!-- ===== MAIN INTERACTIVE GRID ===== -->
+    <div class="simulator-main-layout">
+
+      <!-- LEFT COLUMN: LIVE ANIMATED VISUALIZATION -->
+      <div class="layout-left">
+        <section class="section-card visualizer-card">
+          <div class="visualizer-header">
+            <div>
+              <h3 class="card-heading">Live Algorithm Simulation</h3>
+              <p class="card-subheading">Watch real C++ rate-limiting events animate in real time</p>
+            </div>
+            <div class="visualizer-status-pill" id="vizStatusPill">
+              <span class="viz-dot" id="vizDot"></span>
+              <span id="vizStateText">READY</span>
+            </div>
+          </div>
+
+          <!-- HTML5 Canvas Visualizer -->
+          <div class="canvas-container">
+            <canvas id="algoCanvas" width="700" height="320"></canvas>
+            <div class="canvas-overlay-badges">
+              <div class="overlay-metric">
+                <span class="metric-caption">CURRENT LOAD</span>
+                <span class="metric-val" id="vizLoadVal">0 / 5</span>
+              </div>
+              <div class="overlay-metric">
+                <span class="metric-caption" id="vizExtraCaption">REMAINING SLOTS</span>
+                <span class="metric-val" id="vizExtraVal">5</span>
+              </div>
+              <div class="overlay-metric">
+                <span class="metric-caption">NEXT RESET IN</span>
+                <span class="metric-val" id="vizResetVal">0.0s</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Visualization Legend & Explanation -->
+          <div class="visualizer-footer">
+            <div class="legend-items">
+              <span class="legend-item"><span class="legend-color allowed-color"></span> Allowed Request</span>
+              <span class="legend-item"><span class="legend-color rejected-color"></span> Rejected (Over Limit)</span>
+              <span class="legend-item"><span class="legend-color idle-color"></span> Empty Capacity</span>
+            </div>
+            <div class="viz-algo-hint" id="vizAlgoHint">
+              <strong>Sliding Window Log:</strong> Each request timestamp is logged. Older timestamps slide out as time progresses.
+            </div>
+          </div>
+        </section>
+
+        <!-- REAL-TIME CHARTS & CLIENT COMPARISON -->
+        <section class="section-card analytics-card">
+          <div class="section-header">
+            <h3 class="card-heading">Live Traffic Throughput & Client Comparison</h3>
+            <span class="badge-subtle">Aggregated Live Stats</span>
+          </div>
+
+          <!-- Quick Stats 4-Up -->
+          <div class="stats-counter-grid">
+            <div class="stat-box">
+              <span class="stat-number" id="statTotalRequests">0</span>
+              <span class="stat-title">Total Requests</span>
+            </div>
+            <div class="stat-box stat-allowed">
+              <span class="stat-number" id="statAllowedRequests">0</span>
+              <span class="stat-title">Allowed (200 OK)</span>
+            </div>
+            <div class="stat-box stat-rejected">
+              <span class="stat-number" id="statRejectedRequests">0</span>
+              <span class="stat-title">Rejected (429)</span>
+            </div>
+            <div class="stat-box">
+              <span class="stat-number" id="statAllowedRatio">100%</span>
+              <span class="stat-title">Pass Rate</span>
+            </div>
+          </div>
+
+          <!-- Multi-Client Comparison Table -->
+          <div class="client-table-wrap">
+            <h4 class="table-subheading">Active Clients Comparison</h4>
+            <table class="client-table" id="clientTable">
+              <thead>
+                <tr>
+                  <th>Client ID</th>
+                  <th>Total Requests</th>
+                  <th>Allowed</th>
+                  <th>Rejected</th>
+                  <th>Pass Rate</th>
+                  <th>Quick Action</th>
+                </tr>
+              </thead>
+              <tbody id="clientTableBody">
+                <tr>
+                  <td colspan="6" class="empty-table-msg">No requests recorded yet. Send a request below to start.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+
+      <!-- RIGHT COLUMN: INTERACTIVE CONSOLE & RECENT LOGS -->
+      <div class="layout-right">
+
+        <!-- Testing Console Card -->
+        <section class="section-card console-card">
+          <h3 class="card-heading">Interactive Request Console</h3>
+
+          <div class="form-group">
+            <label for="clientIdInput" class="input-label">Target Client ID</label>
+            <div class="client-input-wrap">
+              <input type="text" id="clientIdInput" class="form-control" value="user123" maxlength="64" placeholder="e.g. user123" />
+              <button class="btn btn-ghost btn-xs" onclick="resetCurrentClient()" title="Reset this client's rate limit state">
+                Reset Client
+              </button>
+            </div>
+            <!-- Client Quick-Switch Chips -->
+            <div class="quick-client-chips">
+              <span class="chip-label">Quick select:</span>
+              <button type="button" class="client-chip active" onclick="setQuickClient('user123')">user123</button>
+              <button type="button" class="client-chip" onclick="setQuickClient('user456')">user456</button>
+              <button type="button" class="client-chip" onclick="setQuickClient('mobile_app')">mobile_app</button>
+              <button type="button" class="client-chip" onclick="setQuickClient('bot_crawler')">bot_crawler</button>
+            </div>
+          </div>
+
+          <!-- Primary Request Buttons -->
+          <div class="btn-group-row">
+            <button class="btn btn-primary btn-lg" id="sendRequestBtn" onclick="sendRequest()">
+              <span class="btn-icon">⚡</span>
+              <span class="btn-text">Send Request</span>
+            </button>
+            <button class="btn btn-secondary" id="checkStatusBtn" onclick="checkStatus()">
+              <span class="btn-icon">🔍</span>
+              <span class="btn-text">Check Status</span>
+            </button>
+          </div>
+
+          <!-- Burst Batch & Simulation Panel -->
+          <div class="burst-simulation-panel">
+            <div class="burst-header">
+              <span class="burst-title">Burst & Stress Simulation</span>
+              <span class="simulation-tag" id="simTag">IDLE</span>
+            </div>
+
+            <div class="burst-controls-grid">
+              <div>
+                <label for="burstCount" class="input-label-sm">Batch Size</label>
+                <select id="burstCount" class="form-control form-control-sm">
+                  <option value="5">5 Requests</option>
+                  <option value="10" selected>10 Requests</option>
+                  <option value="20">20 Requests</option>
+                </select>
+              </div>
+              <div>
+                <label for="burstDelay" class="input-label-sm">Interval</label>
+                <select id="burstDelay" class="form-control form-control-sm">
+                  <option value="50">50 ms (Burst)</option>
+                  <option value="200" selected>200 ms (Fast)</option>
+                  <option value="500">500 ms (Steady)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="burst-actions-row">
+              <button class="btn btn-secondary btn-sm" id="batchSendBtn" onclick="sendBatchRequests()">
+                🚀 Send Batch Burst
+              </button>
+              <button class="btn btn-accent btn-sm" id="autoStreamBtn" onclick="toggleAutoStream()">
+                ▶ Start Auto Stream
+              </button>
+            </div>
+          </div>
+
+          <!-- Latest Result Card -->
+          <div class="latest-response-card" id="latestResultCard">
+            <div class="result-header">
+              <span class="result-status-pill pill-allowed" id="resultStatusPill">HTTP 200 ALLOWED</span>
+              <span class="result-timestamp" id="resultTime">--:--:--</span>
+            </div>
+
+            <div class="progress-wrap">
+              <div class="progress-info">
+                <span>Capacity Usage</span>
+                <strong id="progressText">0 / 5</strong>
+              </div>
+              <div class="progress-bar-track">
+                <div class="progress-bar-fill" id="progressBarFill" style="width: 0%;"></div>
+              </div>
+            </div>
+
+            <div class="result-details-grid">
+              <div class="res-item">
+                <span class="res-label">Remaining Quota</span>
+                <span class="res-value" id="resRemaining">5</span>
+              </div>
+              <div class="res-item">
+                <span class="res-label">Current Usage</span>
+                <span class="res-value" id="resCurrent">0</span>
+              </div>
+              <div class="res-item">
+                <span class="res-label">Reset Timer</span>
+                <span class="res-value" id="resReset">0.0s</span>
+              </div>
+              <div class="res-item">
+                <span class="res-label">Algorithm</span>
+                <span class="res-value" id="resAlgo">Sliding Window</span>
+              </div>
+            </div>
+
+            <div class="res-message" id="resMessage">
+              Ready to send requests.
+            </div>
+          </div>
+        </section>
+
+        <!-- Chronological Request Log -->
+        <section class="section-card history-card">
+          <div class="history-header">
+            <h3 class="card-heading">Request Stream Log</h3>
+            <div class="history-controls">
+              <button class="filter-chip active" onclick="filterHistory('all')">All</button>
+              <button class="filter-chip" onclick="filterHistory('allowed')">Allowed</button>
+              <button class="filter-chip" onclick="filterHistory('rejected')">Rejected</button>
+              <button class="btn btn-ghost btn-xs" onclick="clearHistoryLog()">Clear</button>
+            </div>
+          </div>
+
+          <div class="history-table-container">
+            <table class="history-table">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Client</th>
+                  <th>Result</th>
+                  <th>HTTP</th>
+                  <th>Remaining</th>
+                  <th>Time</th>
+                </tr>
+              </thead>
+              <tbody id="historyTableBody">
+                <tr id="emptyHistoryRow">
+                  <td colspan="6" class="empty-table-msg">No requests in this session.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+      </div>
+    </div>
+
+    <!-- ===== DSA & ALGORITHM EXPLANATION CARD ===== -->
+    <section class="section-card dsa-guide-card">
+      <div class="dsa-header">
+        <h3 class="section-title">DSA & Architectural Deep Dive</h3>
+        <span class="badge-subtle" id="dsaAlgoBadge">Current: Sliding Window Log</span>
+      </div>
+
+      <div class="dsa-content-grid" id="dsaContentGrid">
+        <!-- Dynamic content filled by JavaScript depending on selected algorithm -->
+      </div>
+    </section>
+
+    <!-- ===== FOOTER ===== -->
+    <footer class="site-footer">
+      <div class="footer-inner">
+        <p>Built with <strong>C++17</strong>, <strong>Crow C++ HTTP</strong>, and native <strong>Vanilla JavaScript</strong>. Tested &amp; verified on Windows.</p>
+        <p class="footer-sub">Real-Time API Rate Limiter — Second-Year Computer Engineering Project</p>
+      </div>
+    </footer>
+
+  </div>
+
+  <!-- ===== THEME CUSTOMIZATION MODAL ===== -->
+  <div class="modal-backdrop" id="themeModalBackdrop" onclick="closeThemeModal(event)">
+    <div class="modal-box" onclick="event.stopPropagation()">
+      <div class="modal-header">
+        <h3 class="modal-title">Customize Dashboard Theme</h3>
+        <button class="modal-close-btn" onclick="closeThemeModal()">&times;</button>
+      </div>
+
+      <div class="modal-body">
+        <!-- Theme Mode -->
+        <div class="theme-option-group">
+          <label class="modal-label">Appearance Mode</label>
+          <div class="theme-mode-radios">
+            <button class="theme-mode-btn" data-mode="light" onclick="setThemeMode('light')">
+              ☀️ Light (Default)
+            </button>
+            <button class="theme-mode-btn" data-mode="dark" onclick="setThemeMode('dark')">
+              🌙 Dark
+            </button>
+            <button class="theme-mode-btn" data-mode="system" onclick="setThemeMode('system')">
+              💻 System
+            </button>
+          </div>
+        </div>
+
+        <!-- Gradient Presets -->
+        <div class="theme-option-group">
+          <label class="modal-label">Background Style Presets</label>
+          <div class="preset-chips-grid">
+            <button class="preset-chip" onclick="applyPreset('slate')">Slate Minimal</button>
+            <button class="preset-chip" onclick="applyPreset('indigo')">Indigo Aurora</button>
+            <button class="preset-chip" onclick="applyPreset('emerald')">Emerald Mint</button>
+            <button class="preset-chip" onclick="applyPreset('sunset')">Sunset Glow</button>
+            <button class="preset-chip" onclick="applyPreset('obsidian')">Obsidian Night</button>
+            <button class="preset-chip" onclick="applyPreset('nordic')">Nordic Frost</button>
+          </div>
+        </div>
+
+        <!-- Accent Color Picker -->
+        <div class="theme-option-group">
+          <label class="modal-label">Accent Color</label>
+          <div class="color-picker-row">
+            <button class="color-dot" style="background:#6366f1;" onclick="setAccentColor('#6366f1')" title="Indigo"></button>
+            <button class="color-dot" style="background:#8b5cf6;" onclick="setAccentColor('#8b5cf6')" title="Purple"></button>
+            <button class="color-dot" style="background:#2563eb;" onclick="setAccentColor('#2563eb')" title="Blue"></button>
+            <button class="color-dot" style="background:#059669;" onclick="setAccentColor('#059669')" title="Emerald"></button>
+            <button class="color-dot" style="background:#e11d48;" onclick="setAccentColor('#e11d48')" title="Rose"></button>
+            <button class="color-dot" style="background:#d97706;" onclick="setAccentColor('#d97706')" title="Amber"></button>
+            <div class="custom-color-input-wrap">
+              <label for="customAccentPicker" class="custom-color-label">Custom:</label>
+              <input type="color" id="customAccentPicker" value="#6366f1" onchange="setAccentColor(this.value)" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Custom Background Color -->
+        <div class="theme-option-group">
+          <label class="modal-label">Custom Background Tint</label>
+          <div class="custom-color-input-wrap">
+            <input type="color" id="customBgPicker" value="#f8fafc" onchange="setCustomBg(this.value)" />
+            <span class="caption-sm">Fine-tune the ambient background shade</span>
+          </div>
+        </div>
+
+        <!-- Card Opacity -->
+        <div class="theme-option-group">
+          <label for="opacitySlider" class="modal-label">Card Glassmorphism Transparency</label>
+          <input type="range" id="opacitySlider" min="70" max="100" value="95" oninput="setCardOpacity(this.value)" />
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button class="btn btn-ghost" onclick="resetThemeDefaults()">Reset Defaults</button>
+        <button class="btn btn-primary" onclick="closeThemeModal()">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>

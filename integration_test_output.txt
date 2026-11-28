@@ -1,0 +1,19 @@
+﻿--- Health Endpoint ---
+HTTP/1.1 200 OK Access-Control-Allow-Methods: GET, OPTIONS Access-Control-Allow-Origin: * Access-Control-Allow-Headers: Content-Type Content-Type: application/json Content-Length: 15 Server: Crow/master Connection: Keep-Alive  {"status":"ok"}
+
+--- Config Endpoint ---
+HTTP/1.1 200 OK Access-Control-Allow-Methods: GET, OPTIONS Access-Control-Allow-Origin: * Access-Control-Allow-Headers: Content-Type Content-Type: application/json Content-Length: 30 Server: Crow/master Connection: Keep-Alive  {"limit":5,"windowSeconds":10}
+
+--- Sending 6 requests for user123 ---
+Request 1 result: {"allowed":true,"remaining":4,"currentRequests":1,"limit":5,"clientId":"user123"} HTTP_STATUS:200
+Request 2 result: {"allowed":true,"remaining":3,"currentRequests":2,"limit":5,"clientId":"user123"} HTTP_STATUS:200
+Request 3 result: {"allowed":true,"remaining":2,"currentRequests":3,"limit":5,"clientId":"user123"} HTTP_STATUS:200
+Request 4 result: {"allowed":true,"remaining":1,"currentRequests":4,"limit":5,"clientId":"user123"} HTTP_STATUS:200
+Request 5 result: {"allowed":true,"remaining":0,"currentRequests":5,"limit":5,"clientId":"user123"} HTTP_STATUS:200
+Request 6 result: {"allowed":false,"remaining":0,"currentRequests":5,"limit":5,"clientId":"user123"} HTTP_STATUS:429
+--- Request for user456 ---
+user456 result: {"allowed":true,"remaining":4,"currentRequests":1,"limit":5,"clientId":"user456"} HTTP_STATUS:200
+--- Status Check for user123 ---
+user123 status: {"allowed":false,"remaining":0,"currentRequests":5,"limit":5,"clientId":"user123"} HTTP_STATUS:200
+--- Empty client_id ---
+Empty client_id: {"error":"client_id is required"} HTTP_STATUS:400
