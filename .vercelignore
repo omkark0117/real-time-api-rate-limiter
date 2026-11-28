@@ -1,0 +1,14 @@
+# Ignore C++ build artifacts and source headers for Vercel deployment
+build/
+include/
+src/
+benchmark/
+tests/
+*.exe
+*.o
+*.a
+*.obj
+CMakeLists.txt
+config.example
+integration_test_output.txt
+.git/
