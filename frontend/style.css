@@ -518,28 +518,30 @@ body {
   background: transparent;
 }
 
-.canvas-overlay-badges {
-  position: absolute;
-  top: 12px;
-  left: 14px;
-  right: 14px;
-  display: flex;
-  justify-content: space-between;
-  pointer-events: none;
+/* ===== VISUALIZER METRICS BAR ===== */
+.canvas-metrics-bar {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-bottom: 14px;
+  width: 100%;
 }
 
+.metric-box,
 .overlay-metric {
-  background: rgba(255, 255, 255, 0.85);
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  padding: 10px 12px;
+  border-radius: 10px;
+  text-align: center;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.03);
   backdrop-filter: blur(8px);
-  border: 1px solid rgba(226, 232, 240, 0.7);
-  padding: 6px 12px;
-  border-radius: 8px;
-  box-shadow: 0 2px 6px rgba(0,0,0,0.04);
 }
 
+[data-theme="dark"] .metric-box,
 [data-theme="dark"] .overlay-metric {
-  background: rgba(15, 23, 42, 0.85);
-  border-color: rgba(51, 65, 85, 0.7);
+  background: rgba(15, 23, 42, 0.7);
+  border-color: rgba(51, 65, 85, 0.6);
 }
 
 .metric-caption {
@@ -548,13 +550,16 @@ body {
   color: var(--text-muted);
   display: block;
   letter-spacing: 0.04em;
+  text-transform: uppercase;
 }
 
 .metric-val {
-  font-size: 1.05rem;
+  font-size: 1.1rem;
   font-weight: 700;
   font-family: var(--font-mono);
   color: var(--text-primary);
+  display: block;
+  margin-top: 2px;
 }
 
 .visualizer-footer {
@@ -1413,33 +1418,47 @@ input[type="color"] {
     gap: 16px;
   }
   .canvas-container {
-    min-height: 250px;
+    min-height: 240px;
     width: 100%;
+    position: relative;
+    overflow: hidden;
   }
   #algoCanvas {
     width: 100% !important;
-    height: 250px !important;
+    height: 240px !important;
+    display: block;
   }
-  .canvas-overlay-badges {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 4px;
-    left: 8px;
-    top: 8px;
-    right: auto;
+  .canvas-metrics-bar {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    margin-bottom: 10px;
   }
+  .metric-box,
   .overlay-metric {
-    padding: 3px 8px;
-    font-size: 0.65rem;
+    padding: 6px 4px;
+    border-radius: 8px;
+  }
+  .metric-caption {
+    font-size: 0.58rem;
+    letter-spacing: 0.02em;
+  }
+  .metric-val {
+    font-size: 0.95rem;
   }
   .visualizer-footer {
     flex-direction: column;
     align-items: flex-start;
-    gap: 10px;
+    gap: 8px;
+    margin-top: 10px;
   }
   .legend-items {
+    display: flex;
     flex-wrap: wrap;
-    gap: 8px;
+    gap: 6px 12px;
+  }
+  .legend-item {
+    white-space: nowrap;
+    font-size: 0.72rem;
   }
   .client-input-group {
     flex-direction: column;

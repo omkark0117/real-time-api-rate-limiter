@@ -160,23 +160,25 @@
             </div>
           </div>
 
-          <!-- HTML5 Canvas Visualizer -->
-          <div class="canvas-container">
-            <canvas id="algoCanvas" width="700" height="320"></canvas>
-            <div class="canvas-overlay-badges">
-              <div class="overlay-metric">
-                <span class="metric-caption">CURRENT LOAD</span>
-                <span class="metric-val" id="vizLoadVal">0 / 5</span>
-              </div>
-              <div class="overlay-metric">
-                <span class="metric-caption" id="vizExtraCaption">REMAINING SLOTS</span>
-                <span class="metric-val" id="vizExtraVal">5</span>
-              </div>
-              <div class="overlay-metric">
-                <span class="metric-caption">NEXT RESET IN</span>
-                <span class="metric-val" id="vizResetVal">0.0s</span>
-              </div>
+          <!-- Live Metrics Stat Bar (Sleek Grid Above Canvas) -->
+          <div class="canvas-metrics-bar">
+            <div class="metric-box">
+              <span class="metric-caption">CURRENT LOAD</span>
+              <span class="metric-val" id="vizLoadVal">0 / 5</span>
             </div>
+            <div class="metric-box">
+              <span class="metric-caption" id="vizExtraCaption">REMAINING SLOTS</span>
+              <span class="metric-val" id="vizExtraVal">5</span>
+            </div>
+            <div class="metric-box">
+              <span class="metric-caption">NEXT RESET IN</span>
+              <span class="metric-val" id="vizResetVal">0.0s</span>
+            </div>
+          </div>
+
+          <!-- HTML5 Canvas Visualizer (Clean, Unobstructed) -->
+          <div class="canvas-container">
+            <canvas id="algoCanvas" width="700" height="260"></canvas>
           </div>
 
           <!-- Visualization Legend & Explanation -->
