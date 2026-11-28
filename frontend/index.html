@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover" />
   <title>Real-Time API Rate Limiter Simulator & Dashboard</title>
-  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="style.css?v=3.1.0" />
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
@@ -160,7 +160,7 @@
             </div>
           </div>
 
-          <!-- Live Metrics Stat Bar (Sleek Grid Above Canvas) -->
+          <!-- Live Metrics Stat Bar -->
           <div class="canvas-metrics-bar">
             <div class="metric-box">
               <span class="metric-caption">CURRENT LOAD</span>
@@ -176,9 +176,16 @@
             </div>
           </div>
 
-          <!-- HTML5 Canvas Visualizer (Clean, Unobstructed) -->
-          <div class="canvas-container">
-            <canvas id="algoCanvas" width="700" height="260"></canvas>
+          <!-- Mobile Slidable Hint -->
+          <div class="mobile-swipe-hint">
+            <span>↔️ Swipe horizontally to slide across the simulation</span>
+          </div>
+
+          <!-- HTML5 Canvas Visualizer (Horizontally Slidable on Mobile) -->
+          <div class="canvas-scroll-wrapper">
+            <div class="canvas-container">
+              <canvas id="algoCanvas" width="650" height="260"></canvas>
+            </div>
           </div>
 
           <!-- Visualization Legend & Explanation -->
@@ -496,6 +503,6 @@
     </div>
   </div>
 
-  <script src="script.js"></script>
+  <script src="script.js?v=3.2.0"></script>
 </body>
 </html>

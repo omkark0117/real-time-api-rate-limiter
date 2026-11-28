@@ -501,6 +501,26 @@ body {
   background: var(--accent-color);
 }
 
+.canvas-scroll-wrapper {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  border-radius: 12px;
+}
+
+.mobile-swipe-hint {
+  display: none;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--accent-color);
+  background: var(--accent-light);
+  border: 1px dashed rgba(99, 102, 241, 0.35);
+  border-radius: 20px;
+  padding: 5px 12px;
+  margin-bottom: 8px;
+  text-align: center;
+}
+
 .canvas-container {
   position: relative;
   width: 100%;
@@ -1395,10 +1415,16 @@ input[type="color"] {
     align-self: flex-start;
   }
   .algo-tabs-grid {
-    grid-template-columns: 1fr;
+    display: flex;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
     gap: 10px;
+    padding-bottom: 6px;
+    scrollbar-width: thin;
   }
   .algo-tab-btn {
+    min-width: 230px;
+    flex-shrink: 0;
     padding: 12px 14px;
   }
   .config-form-grid {
@@ -1417,15 +1443,25 @@ input[type="color"] {
     grid-template-columns: 1fr;
     gap: 16px;
   }
-  .canvas-container {
-    min-height: 240px;
+  .mobile-swipe-hint {
+    display: block;
+  }
+  .canvas-scroll-wrapper {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
     width: 100%;
+    scrollbar-width: thin;
+    margin-bottom: 12px;
+  }
+  .canvas-container {
+    min-width: 540px;
+    height: 250px;
     position: relative;
     overflow: hidden;
   }
   #algoCanvas {
-    width: 100% !important;
-    height: 240px !important;
+    width: 540px !important;
+    height: 250px !important;
     display: block;
   }
   .canvas-metrics-bar {
